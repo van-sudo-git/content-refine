@@ -3,6 +3,46 @@ import AnimatedSection from "@/components/AnimatedSection";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight, Headphones } from "lucide-react";
 
+const lwsdArticleUrl =
+  "https://www.lwsd.org/services/communications/news-and-stories/news-details/~board/high-schools/post/student-led-project-shines-a-light-on-the-people-behind-the-scenes-in-lwsd-schools";
+const lwsdFacebookUrl = "https://www.facebook.com/share/p/1Khh8QQND1/";
+const lwsdInstagramUrl = "https://www.instagram.com/p/DgIyhgapBC6/";
+
+// Add more highlights to this array as new coverage is published.
+// Internal items link to full content further down this page.
+const mediaHighlights = [
+  {
+    type: "external",
+    href: lwsdArticleUrl,
+    category: "LWSD News & Stories · November 2026",
+    title: "Shining a Light on the People Behind Our Schools",
+    description: "Read how Now We See You connects art, storytelling, and student leadership to celebrate the people who keep schools running.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake_Washington_School_District_logo.svg",
+    imageAlt: "Lake Washington School District logo",
+    cta: "Read the LWSD story",
+  },
+  {
+    type: "internal",
+    href: "#exhibitions",
+    category: "Art exhibition · 2026",
+    title: "Kirkland Arts Center",
+    description: "See Brad Fisher's portrait and the moments from the Youth Art Showcase.",
+    image: "/media/kac/evaan-exhibit.jpg",
+    imageAlt: "Brad Fisher's portrait exhibited at Kirkland Arts Center",
+    cta: "Explore the exhibition",
+  },
+  {
+    type: "internal",
+    href: "#conversations",
+    category: "Podcast · August 2026",
+    title: "More Than a Portrait",
+    description: "Hear Evaan tell Jackie Bailey why he started Now We See You.",
+    image: "https://img.youtube.com/vi/4dm-vo3Qk0U/hqdefault.jpg",
+    imageAlt: "More Than a Portrait podcast video thumbnail",
+    cta: "Watch the conversation",
+  },
+] as const;
+
 const receptionPhotos = [
   {
     src: "/media/kac/kac-youth-art-showcase-flyer.png",
@@ -22,23 +62,23 @@ const Media = () => {
   return (
     <Layout>
       <Helmet>
-        <title>In the Community | Now We See You</title>
+        <title>Community &amp; Media | Now We See You</title>
         <meta
           name="description"
-          content="Exhibitions, conversations, and community moments that bring Now We See You stories beyond the screen."
+          content="District features, exhibitions, conversations, and community moments that bring Now We See You stories beyond the screen."
         />
         <link rel="canonical" href="https://nowweseeyou.org/media" />
-        <meta property="og:title" content="In the Community | Now We See You" />
+        <meta property="og:title" content="Community & Media | Now We See You" />
         <meta
           property="og:description"
-          content="See how Now We See You brings stories of overlooked school staff into exhibitions, conversations, and community spaces."
+          content="See how Now We See You brings stories of overlooked school staff into district features, exhibitions, conversations, and community spaces."
         />
         <meta property="og:url" content="https://nowweseeyou.org/media" />
         <meta property="og:type" content="website" />
       </Helmet>
 
       {/* Hero */}
-      <section className="pt-24 pb-14">
+      <section className="pt-24 pb-10">
         <div className="container mx-auto px-6">
           <div className="max-w-5xl mx-auto">
             <AnimatedSection>
@@ -48,19 +88,132 @@ const Media = () => {
               <h1 className="font-display text-5xl sm:text-6xl text-foreground mb-5">
                 In the Community
               </h1>
-              <p className="text-muted-foreground text-base md:text-lg max-w-2xl leading-relaxed">
-                Now We See You begins with a conversation and a portrait, but the goal is
-                larger: to help overlooked members of a school community become known,
-                remembered, and appreciated. These are some of the places where those
-                stories have traveled beyond the website.
+              <p className="text-muted-foreground text-base md:text-lg max-w-5xl leading-relaxed">
+                Now We See You begins with a conversation and a portrait, but the
+                impact extends beyond the website. Through community exhibitions,
+                media stories, and meaningful conversations, we are helping the
+                people who make our schools special become seen, appreciated,
+                and remembered.
               </p>
             </AnimatedSection>
           </div>
         </div>
       </section>
 
+      {/* Quick access cards: featured story, exhibition, and podcast */}
+      <section aria-label="Media highlights" className="pb-16">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {mediaHighlights.map((item, index) => (
+                <AnimatedSection key={item.href} delay={index * 0.07}>
+                  <a
+                    href={item.href}
+                    {...(item.type === "external"
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className="group flex flex-col h-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm hover:shadow-lg hover:border-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-all"
+                  >
+                    <div className="aspect-[16/10] bg-muted overflow-hidden">
+                      {item.type === "external" ? (
+                        <div className="w-full h-full bg-white flex items-center justify-center p-6 sm:p-8 border-b border-border">
+                          <img
+                            src={item.image}
+                            alt={item.imageAlt}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain max-h-36 group-hover:scale-[1.03] transition-transform duration-300"
+                          />
+                        </div>
+                      ) : (
+                        <img
+                          src={item.image}
+                          alt={item.imageAlt}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      )}
+                    </div>
+                    <div className="p-5 flex flex-col flex-1">
+                      <p className="text-secondary font-semibold text-[11px] uppercase tracking-wider mb-2">
+                        {item.category}
+                      </p>
+                      <h2 className="font-display text-xl text-foreground mb-2">
+                        {item.title}
+                      </h2>
+                      <p className="text-muted-foreground text-sm leading-relaxed mb-5 flex-1">
+                        {item.description}
+                      </p>
+                      <span className="inline-flex items-center gap-2 text-secondary font-semibold text-sm">
+                        {item.cta} <ArrowRight size={15} aria-hidden="true" />
+                      </span>
+                    </div>
+                  </a>
+                </AnimatedSection>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* District feature */}
+      <section id="features" className="pb-20 scroll-mt-24">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto">
+            <AnimatedSection>
+              <div className="border-t border-border pt-10">
+                <p className="text-secondary font-semibold text-xs uppercase tracking-[0.2em] mb-3">
+                  In the news
+                </p>
+                <h2 className="font-display text-3xl md:text-4xl text-foreground mb-2">
+                  Student-led project shines a light on the people behind the scenes
+                </h2>
+                <p className="text-muted-foreground text-sm mb-6">
+                  Lake Washington School District · November 24, 2026
+                </p>
+                <p className="text-muted-foreground leading-relaxed max-w-3xl mb-6">
+                  In its News &amp; Stories article, Lake Washington School District shares
+                  how Evaan Ahlawat's Now We See You project turns interviews, hand-drawn
+                  portraits, and messages of appreciation into lasting recognition for
+                  school staff. The story also explores how student teams at other schools
+                  can bring this approach to their own communities.
+                </p>
+                <a
+                  href={lwsdArticleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-secondary text-secondary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
+                >
+                  Read the story on LWSD <ArrowRight size={16} aria-hidden="true" />
+                </a>
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+                  <span className="text-muted-foreground">Also shared by LWSD:</span>
+                  <a
+                    href={lwsdFacebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-secondary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded"
+                  >
+                    Facebook <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                  <a
+                    href={lwsdInstagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-secondary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded"
+                  >
+                    Instagram <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </AnimatedSection>
+          </div>
+        </div>
+      </section>
+
       {/* KAC exhibition */}
-      <section id="exhibitions" className="pb-20">
+      <section id="exhibitions" className="pb-20 scroll-mt-24">
         <div className="container mx-auto px-6">
           <div className="max-w-5xl mx-auto">
             <AnimatedSection>
@@ -170,7 +323,7 @@ const Media = () => {
       </section>
 
       {/* Podcast */}
-      <section id="conversations" className="py-20 bg-lavender/30">
+      <section id="conversations" className="py-20 bg-lavender/30 scroll-mt-24">
         <div className="container mx-auto px-6">
           <div className="max-w-4xl mx-auto">
             <AnimatedSection>
