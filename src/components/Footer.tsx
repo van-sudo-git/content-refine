@@ -20,8 +20,8 @@ const Footer = () => {
                 { to: "/", label: "Home" },
                 { to: "/galleries", label: "Galleries" },
                 { to: "/about", label: "Our Story" },
-                { to: "/why-it-matters", label: "Why It Matters" },
-                { to: "/media", label: "In the Community" },
+                { to: "/why-it-matters", label: "Why It Matters" },                
+                { to: "/media", label: "Community & Media" },
                 { to: "/nominate", label: "Nominate" },
                 { to: "/privacy", label: "Privacy & Ethics" },
               ].map((link) => (
