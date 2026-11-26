@@ -11,7 +11,7 @@ const navLinks = [
   { to: "/nominate", label: "Nominate" },
   { to: "/about", label: "Our Story" },
   { to: "/why-it-matters", label: "Why It Matters" },
-  { to: "/media", label: "In the Community" },
+  { to: "/media", label: "Community & Media" },
   { to: "/privacy", label: "Privacy & Ethics" },
 ];
 
