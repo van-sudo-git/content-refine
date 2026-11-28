@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Eye, Heart, BarChart3, Users, QrCode, Shield, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
@@ -27,78 +27,45 @@ interface FeaturedProfile {
   name: string;
   role: string;
   department: string | null;
-  school_id: string | null;
   portrait_url: string | null;
   school_name: string | null;
 }
 
-const Index = () => {
-  const [profiles, setProfiles] = useState<FeaturedProfile[]>([]);
+const loadFeaturedProfiles = async (): Promise<FeaturedProfile[]> => {
+  // A single PostgREST request replaces the sequential profile -> image/school lookups.
+  // The generated Supabase types confirm both foreign-key relations.
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(`id, slug, name, role, department,
+      school:schools!profiles_school_id_fkey(name),
+      portraits:profile_images!profile_images_profile_id_fkey(image_url, image_type, sort_order, created_at, id)`)
+    .eq("status", "published")
+    .eq("portraits.image_type", "portrait")
+    .order("created_at", { ascending: true });
 
-  useEffect(() => {
-    const load = async () => {
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, slug, name, role, department, school_id")
-        .eq("status", "published")
-        .order("created_at", { ascending: true });
-
-      if (!profilesData || profilesData.length === 0) {
-        setProfiles([]);
-        return;
-      }
-
-      const ids = profilesData.map((p) => p.id);
-      const schoolIds = Array.from(
-        new Set(
-          profilesData
-            .map((p) => p.school_id)
-            .filter((id): id is string => Boolean(id))
-        )
-      );
-
-      const imagePromise = supabase
-        .from("profile_images")
-        .select("profile_id, image_url")
-        .in("profile_id", ids)
-        .eq("image_type", "portrait");
-
-      const schoolPromise =
-        schoolIds.length > 0
-          ? supabase
-              .from("schools")
-              .select("id, name")
-              .in("id", schoolIds)
-          : Promise.resolve({ data: [] as { id: string; name: string }[] });
-
-      const [{ data: imagesData }, { data: schoolsData }] = await Promise.all([
-        imagePromise,
-        schoolPromise,
-      ]);
-
-      const portraitMap = new Map<string, string>();
-      imagesData?.forEach((img) => {
-        if (img.profile_id && !portraitMap.has(img.profile_id)) {
-          portraitMap.set(img.profile_id, img.image_url);
-        }
-      });
-
-      const schoolMap = new Map<string, string>();
-      schoolsData?.forEach((school) => {
-        schoolMap.set(school.id, school.name);
-      });
-
-      setProfiles(
-        profilesData.map((p) => ({
-          ...p,
-          portrait_url: portraitMap.get(p.id) || null,
-          school_name: p.school_id ? schoolMap.get(p.school_id) || null : null,
-        })) as FeaturedProfile[]
-      );
+  if (error) throw error;
+  return (data ?? []).map((p) => {
+    // Explicit ordering makes the selected portrait consistent across loads.
+    const portrait = [...(p.portraits ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))[0];
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      role: p.role,
+      department: p.department,
+      portrait_url: portrait?.image_url ?? null,
+      school_name: p.school?.name ?? null,
     };
+  });
+};
 
-    load();
-  }, []);
+const Index = () => {
+  const { data: profiles = [], isPending: profilesLoading } = useQuery({
+    queryKey: ["public", "featured-profiles"],
+    queryFn: loadFeaturedProfiles,
+    staleTime: 5 * 60 * 1000,
+  });
 
   return (
     <Layout>
@@ -181,14 +148,26 @@ const Index = () => {
             </motion.div>
           </div>
 
-          {/* Featured profiles carousel */}
+          {/* Featured profiles carousel: reserve the same space before and after data loads. */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
             className="max-w-5xl mx-auto mt-14"
           >
-            <CoverflowCarousel profiles={[...profiles, EVAAN_PROFILE]} />
+            <div className="min-h-[420px] sm:min-h-[480px] lg:min-h-[460px]">
+              {profilesLoading ? (
+                <div className="flex justify-center" aria-label="Loading featured portraits" role="status">
+                  <div className="w-[60%] sm:w-[42%] md:w-[32%] lg:w-[26%]">
+                    <div className="aspect-[3/4] rounded-2xl bg-muted animate-pulse" />
+                    <div className="h-4 rounded bg-muted mt-3 mx-auto w-3/4 animate-pulse" />
+                    <div className="h-3 rounded bg-muted mt-2 mx-auto w-1/2 animate-pulse" />
+                  </div>
+                </div>
+              ) : (
+                <CoverflowCarousel profiles={[...profiles, EVAAN_PROFILE]} />
+              )}
+            </div>
             <p className="text-center text-xs text-muted-foreground mt-4">
               Scroll sideways to meet everyone ·{" "}
               <Link to="/galleries" className="text-secondary hover:underline">
