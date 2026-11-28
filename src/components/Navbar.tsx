@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthReady } from "@/hooks/use-auth-ready";
 import { schoolGalleryPath } from "@/lib/schoolGallery";
+import { usePublishedChapters } from "@/hooks/usePublishedChapters";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -15,80 +16,32 @@ const navLinks = [
   { to: "/privacy", label: "Privacy & Ethics" },
 ];
 
-interface GalleryChapter {
-  id: string;
-  name: string;
-}
-
 type DashboardDestination = "/admin" | "/club" | null;
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [dashboardDestination, setDashboardDestination] = useState<DashboardDestination>(null);
-  const [galleryChapters, setGalleryChapters] = useState<GalleryChapter[]>([]);
+  const { data: galleryChapters = [] } = usePublishedChapters();
   const location = useLocation();
   const { user, isReady } = useAuthReady();
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadGalleryChapters = async () => {
-      // New schools appear automatically once they have a published profile.
-      const { data: publishedProfiles } = await supabase
-        .from("profiles")
-        .select("school_id")
-        .eq("status", "published");
-
-      if (cancelled || !publishedProfiles) return;
-
-      const schoolIds = Array.from(
-        new Set(
-          publishedProfiles
-            .map((profile) => profile.school_id)
-            .filter((id): id is string => Boolean(id))
-        )
-      );
-
-      if (schoolIds.length === 0) {
-        setGalleryChapters([]);
-        return;
-      }
-
-      const { data: schools } = await supabase
-        .from("schools")
-        .select("id, name")
-        .in("id", schoolIds)
-        .order("name");
-
-      if (cancelled || !schools) return;
-
-      setGalleryChapters(schools as GalleryChapter[]);
-    };
-
-    loadGalleryChapters();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-  
     const authEmail = user?.email?.toLowerCase() ?? null;
     const userId = user?.id ?? null;
-  
+
     if (!isReady) {
       return () => {
         cancelled = true;
       };
     }
-  
+
     if (!authEmail || !userId) {
       setDashboardDestination(null);
       return;
     }
-  
+
     const resolveDashboard = async () => {
       // Keep the same priority as the login page:
       // school admin -> Admin
@@ -100,32 +53,30 @@ const Navbar = () => {
         .eq("email", authEmail)
         .limit(1)
         .maybeSingle();
-  
+
       if (cancelled) return;
-  
+
       if (adminRow) {
         setDashboardDestination("/admin");
         return;
       }
-  
+
       const { data: roleRows } = await supabase
         .from("club_roles")
         .select("role")
         .eq("user_id", userId);
-  
+
       if (cancelled) return;
-  
+
       const roles = (roleRows ?? []).map((row) => row.role);
-  
       const isCreative = roles.some(
         (role) =>
           role === "journalist" ||
           role === "photographer" ||
           role === "artist"
       );
-  
       const isPr = roles.includes("pr");
-  
+
       if (isCreative) {
         setDashboardDestination("/club");
       } else if (isPr) {
@@ -134,9 +85,9 @@ const Navbar = () => {
         setDashboardDestination(null);
       }
     };
-  
+
     resolveDashboard();
-  
+
     return () => {
       cancelled = true;
     };
@@ -149,10 +100,7 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-        <Link
-          to="/"
-          className="font-display text-xl text-foreground tracking-tight"
-        >
+        <Link to="/" className="font-display text-xl text-foreground tracking-tight">
           Now We See You
         </Link>
 
@@ -205,9 +153,7 @@ const Navbar = () => {
               key={link.to}
               to={link.to}
               className={`text-sm font-medium transition-colors hover:text-secondary ${
-                location.pathname === link.to
-                  ? "text-secondary"
-                  : "text-muted-foreground"
+                location.pathname === link.to ? "text-secondary" : "text-muted-foreground"
               }`}
             >
               {link.label}
@@ -232,18 +178,13 @@ const Navbar = () => {
               to={dashboardDestination}
               className={`inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-secondary ${
                 location.pathname.startsWith(dashboardDestination)
-                  ? "text-secondary"
-                  : "text-muted-foreground"
+                  ? "text-secondary" : "text-muted-foreground"
               }`}
             >
               {dashboardDestination === "/admin" ? (
-                <>
-                  <Shield size={14} /> Admin
-                </>
+                <><Shield size={14} /> Admin</>
               ) : (
-                <>
-                  <Users size={14} /> Club
-                </>
+                <><Users size={14} /> Club</>
               )}
             </Link>
           )}
@@ -302,9 +243,7 @@ const Navbar = () => {
                   to={link.to}
                   onClick={() => setIsOpen(false)}
                   className={`text-base font-medium transition-colors ${
-                    location.pathname === link.to
-                      ? "text-secondary"
-                      : "text-muted-foreground"
+                    location.pathname === link.to ? "text-secondary" : "text-muted-foreground"
                   }`}
                 >
                   {link.label}
@@ -317,8 +256,7 @@ const Navbar = () => {
                   onClick={() => setIsOpen(false)}
                   className={`inline-flex w-fit items-center gap-2 rounded-full border px-4 py-2 text-base font-medium transition-colors ${
                     location.pathname === "/admin/login"
-                      ? "border-secondary text-secondary"
-                      : "border-border text-muted-foreground"
+                      ? "border-secondary text-secondary" : "border-border text-muted-foreground"
                   }`}
                 >
                   <LogIn size={16} /> Club &amp; Admin Login
@@ -331,18 +269,13 @@ const Navbar = () => {
                   onClick={() => setIsOpen(false)}
                   className={`inline-flex items-center gap-1.5 text-base font-medium transition-colors ${
                     location.pathname.startsWith(dashboardDestination)
-                      ? "text-secondary"
-                      : "text-muted-foreground"
+                      ? "text-secondary" : "text-muted-foreground"
                   }`}
                 >
                   {dashboardDestination === "/admin" ? (
-                    <>
-                      <Shield size={16} /> Admin Dashboard
-                    </>
+                    <><Shield size={16} /> Admin Dashboard</>
                   ) : (
-                    <>
-                      <Users size={16} /> Club Dashboard
-                    </>
+                    <><Users size={16} /> Club Dashboard</>
                   )}
                 </Link>
               )}
