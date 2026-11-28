@@ -1,70 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight } from "lucide-react";
 import Layout from "@/components/Layout";
 import AnimatedSection from "@/components/AnimatedSection";
-import { supabase } from "@/integrations/supabase/client";
 import { schoolGalleryPath } from "@/lib/schoolGallery";
-
-interface ChapterSchool {
-  id: string;
-  name: string;
-  district: string;
-}
+import { usePublishedChapters } from "@/hooks/usePublishedChapters";
 
 const Galleries = () => {
-  const [schools, setSchools] = useState<ChapterSchool[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: schools = [], isPending: loading, isError } = usePublishedChapters();
 
-  useEffect(() => {
-    const loadSchools = async () => {
-      try {
-        const { data: publishedProfiles, error: profilesError } =
-          await supabase
-            .from("profiles")
-            .select("school_id")
-            .eq("status", "published");
-  
-        if (profilesError) throw profilesError;
-  
-        const schoolIds = Array.from(
-          new Set(
-            (publishedProfiles || [])
-              .map((profile) => profile.school_id)
-              .filter((id): id is string => Boolean(id))
-          )
-        );
-  
-        if (schoolIds.length === 0) {
-          setSchools([]);
-          return;
-        }
-  
-        const { data: schoolData, error: schoolsError } =
-          await supabase
-            .from("schools")
-            .select("id, name, district")
-            .in("id", schoolIds)
-            .eq("archived", false)
-            .order("display_order")
-            .order("name")
-            .order("id");
-  
-        if (schoolsError) throw schoolsError;
-  
-        setSchools((schoolData || []) as ChapterSchool[]);
-      } catch (error) {
-        console.error("Failed to load galleries", error);
-        setSchools([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-  
-    loadSchools();
-  }, []);
-  
   return (
     <Layout>
       <Helmet>
@@ -103,6 +47,10 @@ const Galleries = () => {
           {loading ? (
             <div className="text-center py-12">
               <p className="text-muted-foreground">Loading chapters...</p>
+            </div>
+          ) : isError ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Unable to load chapters right now. Please try again.</p>
             </div>
           ) : schools.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
