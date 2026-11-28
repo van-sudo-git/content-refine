@@ -105,11 +105,12 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
     <div className="relative">
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex touch-pan-y -ml-4">
-          {profiles.map((p) => (
+          {profiles.map((p, index) => (
             <div
               key={p.id}
               className="flex-[0_0_60%] sm:flex-[0_0_42%] md:flex-[0_0_32%] lg:flex-[0_0_26%] pl-4 min-w-0"
             >
+              {/* Portrait, name, role and school now reserve stable heights. */}
               <div className="coverflow-card relative block transition-[transform,opacity] duration-200 ease-out will-change-transform origin-center">
                 <Link to={p.href ?? `/gallery/${p.slug}`} className="block">
                   <div className="aspect-[3/4] bg-card rounded-2xl overflow-hidden border border-border shadow-lg">
@@ -117,7 +118,7 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
                       <img
                         src={getProfileImageVariantUrl(p.portrait_url, "card")}
                         alt={`${p.name}, hand-drawn portrait`}
-                        loading="lazy"
+                        loading={index < 2 ? "eager" : "lazy"}
                         decoding="async"
                         draggable={false}
                         className="w-full h-full object-cover select-none"
@@ -128,16 +129,14 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
                       </div>
                     )}
                   </div>
-                  <h3 className="font-display text-base text-foreground mt-3 text-center truncate">{p.name}</h3>
-                  <p className="text-muted-foreground text-xs text-center truncate px-2">
+                  <h3 className="font-display text-base text-foreground mt-3 text-center truncate min-h-[24px]">{p.name}</h3>
+                  <p className="text-muted-foreground text-xs text-center truncate px-2 min-h-[18px]">
                     {p.role}
                     {p.department && `, ${p.department}`}
                   </p>
-                  {p.school_name && (
-                    <p className="text-[10px] text-muted-foreground/70 text-center truncate px-2 mt-0.5">
-                      {p.school_name}
-                    </p>
-                  )}
+                  <p className="text-[10px] text-muted-foreground/70 text-center truncate px-2 mt-0.5 min-h-[16px]">
+                    {p.school_name ?? ""}
+                  </p>
                 </Link>
                 {p.id !== "evaan-creator" && (
                   <div className="absolute top-3 right-3 z-10">
@@ -154,7 +153,7 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
         </div>
       </div>
 
-      <div className="flex justify-center gap-1.5 mt-5">
+      <div className="flex justify-center gap-1.5 mt-5 min-h-[24px]">
         {profiles.map((_, i) => (
           <button
             key={i}
