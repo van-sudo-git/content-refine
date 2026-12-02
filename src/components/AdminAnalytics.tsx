@@ -192,6 +192,20 @@ const toLocalDay = (date: Date): string =>
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 
+/** Fetches every row in 1000-row pages so the backend row cap never drops the newest days. */
+async function fetchAllRows<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<{ data: T[]; error: unknown }> {
+  const pageSize = 1000;
+  const all: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await build(from, from + pageSize - 1);
+    if (error) return { data: all, error };
+    all.push(...(data ?? []));
+    if (!data || data.length < pageSize) return { data: all, error: null };
+  }
+}
+
 const AdminAnalytics = ({
   schoolId,
   isDemo = false,
@@ -326,22 +340,31 @@ const AdminAnalytics = ({
 
         const results = await Promise.allSettled([
           // Global traffic data.
-          supabase.from("page_views").select("profile_slug, day, views"),
+          fetchAllRows((a, b) =>
+            supabase.from("page_views").select("profile_slug, day, views").order("day").order("profile_slug").range(a, b),
+          ),
 
           // Selected-school message data.
           appreciationsQuery,
 
           // Main-project QR data.
           supabase.from("redirects").select("id, profile_slug, active"),
-          supabase.from("redirect_events_daily").select("id, day, count"),
+          fetchAllRows((a, b) =>
+            supabase.from("redirect_events_daily").select("id, day, count").order("day").order("id").range(a, b),
+          ),
 
           // External heros-redirect QR data.
           herosRedirectClient
             .from("redirects")
             .select("id, destination_url, active"),
-          herosRedirectClient
-            .from("redirect_events_daily")
-            .select("id, day, count"),
+          fetchAllRows((a, b) =>
+            herosRedirectClient
+              .from("redirect_events_daily")
+              .select("id, day, count")
+              .order("day")
+              .order("id")
+              .range(a, b),
+          ),
         ]);
 
         const pageViews = getRows<PageViewRow>(
