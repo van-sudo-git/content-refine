@@ -23,6 +23,7 @@ export type Database = {
           profile_slug: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           created_at?: string
@@ -52,6 +53,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -93,6 +95,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -125,6 +128,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -153,6 +157,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -180,6 +185,7 @@ export type Database = {
           school_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -243,6 +249,7 @@ export type Database = {
           status: Database["public"]["Enums"]["nomination_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           artist_id?: string | null
@@ -317,6 +324,7 @@ export type Database = {
           profile_slug: string
           views: number
         }
+        ComputedFields: never
         Insert: {
           day?: string
           id?: string
@@ -344,6 +352,7 @@ export type Database = {
           requested_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           created_at?: string
@@ -387,6 +396,7 @@ export type Database = {
           id: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           club_role_id?: string | null
           contribution_type: Database["public"]["Enums"]["club_role"]
@@ -430,6 +440,7 @@ export type Database = {
           profile_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -473,6 +484,7 @@ export type Database = {
           reaction_type: string
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -518,6 +530,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           consent_approved_at?: string | null
@@ -581,6 +594,7 @@ export type Database = {
           day: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -609,6 +623,7 @@ export type Database = {
           id: string
           profile_slug: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -634,6 +649,7 @@ export type Database = {
           name: string | null
           school_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           email: string
@@ -670,6 +686,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           accepting_nominations?: boolean
           archived?: boolean
@@ -698,6 +715,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -720,7 +738,7 @@ export type Database = {
     }
     Functions: {
       claim_club_role_invites: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           role: Database["public"]["Enums"]["club_role"]
@@ -731,7 +749,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
