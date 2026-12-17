@@ -1,4 +1,4 @@
-import { resolveDisplayPortrait } from "@/lib/displayPortrait";
+import { DisplayPortraitKind, resolveDisplayPortrait } from "@/lib/displayPortrait";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { parseReflectionVideo } from "@/lib/reflections";
@@ -13,6 +13,7 @@ export interface StaffReflection {
   videoUrl: string | null;
   recordedDate: string | null;
   portraitUrl: string | null;
+  portraitKind: DisplayPortraitKind | null;
 }
 
 export async function fetchReflections(signal?: AbortSignal): Promise<StaffReflection[]> {
@@ -56,6 +57,7 @@ export async function fetchReflections(signal?: AbortSignal): Promise<StaffRefle
         videoUrl,
         recordedDate: profile.reflection_recorded_date,
         portraitUrl: portrait?.url ?? null,
+        portraitKind: portrait?.kind ?? null,
       });
     }
 

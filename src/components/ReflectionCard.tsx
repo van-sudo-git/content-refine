@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink, Heart, Play } from "lucide-react";
 import type { StaffReflection } from "@/hooks/use-reflections";
 import { parseReflectionVideo, reflectionDate } from "@/lib/reflections";
+import { INTERIM_CAPTION, INTERIM_ILLUSTRATION_LABEL } from "@/lib/displayPortrait";
 
 function ReflectionPlayer({ reflection }: { reflection: StaffReflection }) {
   const [playing, setPlaying] = useState(false);
@@ -10,8 +11,12 @@ function ReflectionPlayer({ reflection }: { reflection: StaffReflection }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const media = parseReflectionVideo(reflection.videoUrl);
+  const usesVideoThumbnail = media?.kind === "embed" && Boolean(media.thumbnail);
   const thumbnail = media?.kind === "embed" && media.thumbnail
     ? media.thumbnail : reflection.portraitUrl;
+  // Only when the thumbnail falls back to an interim portrait, never for a video's own thumbnail.
+  const interimKind = !usesVideoThumbnail && reflection.portraitKind && reflection.portraitKind !== "original"
+    ? reflection.portraitKind : null;
   useEffect(() => {
     if (playing) (frameRef.current || videoRef.current)?.focus();
   }, [playing]);
@@ -34,6 +39,14 @@ function ReflectionPlayer({ reflection }: { reflection: StaffReflection }) {
               className="h-full w-full object-contain" />
           ) : <div className="flex h-full items-center justify-center bg-secondary/5" aria-hidden="true"><Play className="h-14 w-14 text-secondary/30" /></div>}
           <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent pointer-events-none" />
+          {interimKind && thumbnail && !imageFailed && (
+            <div className="absolute left-4 top-4 rounded-lg bg-background/85 px-3 py-1.5 text-muted-foreground">
+              {interimKind === "interim_illustration" && (
+                <p className="text-[10px] uppercase tracking-wider">{INTERIM_ILLUSTRATION_LABEL}</p>
+              )}
+              <p className="text-[11px] italic">{INTERIM_CAPTION}</p>
+            </div>
+          )}
           {media.kind === "link" ? (
             <a href={media.url} target="_blank" rel="noopener noreferrer"
               className="absolute bottom-5 left-5 right-5 sm:right-auto inline-flex items-center justify-center gap-2 rounded-full bg-background px-5 py-3 text-sm font-medium shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">

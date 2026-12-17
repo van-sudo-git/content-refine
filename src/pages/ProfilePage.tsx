@@ -530,6 +530,11 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
       continue;
     }
 
+    // No artist credit while an interim photograph or illustration is shown.
+    if (portraitIsInterim && contributor.contribution_type === "artist") {
+      continue;
+    }
+
     const roles =
       contributorsByPerson.get(contributor.contributor_name) || [];
 

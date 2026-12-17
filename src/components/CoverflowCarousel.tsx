@@ -4,7 +4,7 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 import { Link } from "react-router-dom";
 import AppreciateButton from "@/components/AppreciateButton";
 import { getProfileImageVariantUrl } from "@/lib/profileImageVariants";
-import { DisplayPortraitKind, INTERIM_ILLUSTRATION_LABEL } from "@/lib/displayPortrait";
+import { DisplayPortraitKind, INTERIM_CAPTION, INTERIM_ILLUSTRATION_LABEL } from "@/lib/displayPortrait";
 
 export interface CoverflowProfile {
   id: string;
@@ -136,10 +136,14 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
                         <span className="font-display text-6xl opacity-30">{p.name[0]}</span>
                       </div>
                     )}
-                    {p.portrait_kind === "interim_illustration" && (
-                      <span className="absolute bottom-2 left-2 rounded-full bg-background/85 px-2 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
-                        {INTERIM_ILLUSTRATION_LABEL}
-                      </span>
+                    {/* Kept inside the image so the card's reserved heights stay stable. */}
+                    {p.portrait_kind && p.portrait_kind !== "original" && (
+                      <div className="absolute inset-x-0 bottom-0 bg-background/85 px-2 py-1.5 text-center text-muted-foreground">
+                        {p.portrait_kind === "interim_illustration" && (
+                          <p className="text-[9px] uppercase tracking-wider">{INTERIM_ILLUSTRATION_LABEL}</p>
+                        )}
+                        <p className="text-[10px] italic">{INTERIM_CAPTION}</p>
+                      </div>
                     )}
                   </div>
                   <h3 className="font-display text-base text-foreground mt-3 text-center truncate min-h-[24px]">{p.name}</h3>
