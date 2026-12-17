@@ -391,7 +391,7 @@ const InterimPortraitEditor = ({
               {
                 value: "illustration",
                 label: "Generate an illustration",
-                hint: "A faceless watercolor illustration made from a reference photograph that stays private.",
+                hint: "A watercolor illustration with softly suggested features, made from a reference photograph.",
               },
             ].map((option) => (
               <div key={option.value} className="flex items-start gap-3">
@@ -451,6 +451,12 @@ const InterimPortraitEditor = ({
                 {filePicker(hasNewSource || preview ? "Upload a different reference photograph" : "Upload reference photograph")}
               </div>
               {existingPicker}
+              {preview?.previewUrl && (
+                <p role="status" className="text-sm rounded-lg bg-muted px-4 py-3 text-foreground">
+                  This is only a preview and is not on the profile yet. Tick the box below, then click “Save as interim
+                  portrait” to keep it.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 An uploaded reference photograph is kept private and is never shown on the website. Nothing is published until
                 you save the preview. Each generation uses AI credits and can take up to a minute.
