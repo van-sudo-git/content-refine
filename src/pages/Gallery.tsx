@@ -19,6 +19,7 @@ interface GalleryProfile {
   created_at: string;
   portrait_url: string | null;
   artist_name: string | null;
+  journalist_name: string | null;
 }
 
 interface GallerySchool {
@@ -86,11 +87,11 @@ const Gallery = () => {
 
       const typedProfiles = profilesData as Omit<
         GalleryProfile,
-        "portrait_url" | "artist_name"
+        "portrait_url" | "artist_name" | "journalist_name"
       >[];
       const profileIds = typedProfiles.map((p) => p.id);
 
-      const [{ data: imagesData }, { data: artistData }] = await Promise.all([
+      const [{ data: imagesData }, { data: contributorData }] = await Promise.all([
         supabase
           .from("profile_images")
           .select("profile_id, image_url")
@@ -98,9 +99,9 @@ const Gallery = () => {
           .eq("image_type", "portrait"),
         supabase
           .from("profile_contributors")
-          .select("profile_id, contributor_name")
+          .select("profile_id, contributor_name, contribution_type")
           .in("profile_id", profileIds)
-          .eq("contribution_type", "artist"),
+          .in("contribution_type", ["artist", "journalist"]),
       ]);
 
       const portraitMap = new Map<string, string>();
@@ -113,13 +114,17 @@ const Gallery = () => {
       }
 
       const artistMap = new Map<string, string[]>();
-      if (artistData) {
-        for (const contributor of artistData) {
-          const existing = artistMap.get(contributor.profile_id) || [];
+      const journalistMap = new Map<string, string[]>();
+      if (contributorData) {
+        for (const contributor of contributorData) {
+          const creditMap = contributor.contribution_type === "journalist"
+            ? journalistMap
+            : artistMap;
+          const existing = creditMap.get(contributor.profile_id) || [];
           if (!existing.includes(contributor.contributor_name)) {
             existing.push(contributor.contributor_name);
           }
-          artistMap.set(contributor.profile_id, existing);
+          creditMap.set(contributor.profile_id, existing);
         }
       }
 
@@ -127,10 +132,12 @@ const Gallery = () => {
         typedProfiles.map((p) => {
           const portraitUrl = portraitMap.get(p.id) || null;
           const artistNames = artistMap.get(p.id);
+          const journalistNames = journalistMap.get(p.id);
 
           return {
             ...p,
             portrait_url: portraitUrl,
+            journalist_name: journalistNames?.join(", ") || null,
             artist_name:
               artistNames && artistNames.length > 0
                 ? artistNames.join(", ")
@@ -302,6 +309,11 @@ const Gallery = () => {
                         {profile.role}
                         {profile.department && `, ${profile.department}`}
                       </p>
+                      {profile.journalist_name && (
+                        <p className="text-[11px] text-muted-foreground italic mt-1">
+                          Journalist — {profile.journalist_name}
+                        </p>
+                      )}
                       {profile.portrait_url && profile.artist_name && (
                         <p className="text-[11px] text-muted-foreground italic mt-1">
                           Artist — {profile.artist_name}
