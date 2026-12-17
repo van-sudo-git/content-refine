@@ -19,10 +19,11 @@ const EXT_BY_TYPE: Record<string, string> = {
 // The style is fixed here so every interim illustration looks the same and
 // the browser cannot change it.
 const ILLUSTRATION_PROMPT = [
-  'Create a minimalist, faceless watercolor portrait illustration of the person in the reference photograph.',
-  'Style: soft, loose watercolor washes with gentle paper texture, calm muted colors, simple flat shapes, on a plain warm ivory background with no scenery, text, border or signature.',
-  'The face must be completely blank: no eyes, eyebrows, nose, mouth or other facial features, only a smooth area in the person\'s skin tone.',
-  'Keep the person recognizable through everything else: the same hairstyle and hair color, skin tone, glasses if they wear them, clothing colors and shapes, pose and general silhouette.',
+  'Repaint the person in the reference photograph as a hand-painted, faceless watercolor portrait illustration. The result must read clearly as a painting on paper, never as a photograph or a filtered photo.',
+  'Style: traditional watercolor on cold-pressed paper with visible paper grain, confident loose brushstrokes, layered translucent washes, soft bleeding edges, pigment pooling and a few dry-brush marks. Simplify hair, clothing and accessories into a small number of painted shapes with tonal variation instead of photographic detail; no photographic texture, lens blur, noise or realistic fabric detail.',
+  'Palette: calm, slightly muted colors taken from the reference, on a plain warm ivory paper background with no scenery, text, border or signature. Let the washes fade softly into the paper at the shoulders and lower edge.',
+  'The face must be completely blank: no eyes, eyebrows, nose, mouth or other facial features, only a smooth painted wash in the person\'s skin tone with gentle shading at the edges.',
+  'Keep the person recognizable through everything else: the same hairstyle and hair color, skin tone, glasses if they wear them (painted as simple outlines), clothing colors and shapes, pose and general silhouette.',
   'Head-and-shoulders composition, centered, in a vertical 4:5 frame, with ivory space around the figure.',
 ].join(' ')
 
@@ -193,7 +194,7 @@ Deno.serve(async (req) => {
           image: new File([reference], 'reference.' + (body.referencePath.split('.').pop() ?? 'jpg'), { type: reference.type || 'image/jpeg' }),
           prompt: ILLUSTRATION_PROMPT,
           size: '1024x1280',
-          quality: 'medium',
+          quality: 'high',
           output_format: 'webp',
           n: 1,
         })
