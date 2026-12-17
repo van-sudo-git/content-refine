@@ -326,7 +326,10 @@ const Gallery = () => {
                       </p>
                       {profile.journalist_name && (
                         <p className="text-[11px] text-muted-foreground italic mt-1">
-                          Journalist — {profile.journalist_name}
+                          {profile.portrait_kind === "original" && profile.artist_name === profile.journalist_name
+                            ? "Journalist & Artist"
+                            : "Journalist"}{" "}
+                          — {profile.journalist_name}
                         </p>
                       )}
                       {profile.portrait_kind && profile.portrait_kind !== "original" && (
@@ -334,7 +337,9 @@ const Gallery = () => {
                           {INTERIM_CAPTION}
                         </p>
                       )}
-                      {profile.portrait_kind === "original" && profile.artist_name && (
+                      {profile.portrait_kind === "original" &&
+                        profile.artist_name &&
+                        profile.artist_name !== profile.journalist_name && (
                         <p className="text-[11px] text-muted-foreground italic mt-1">
                           Artist — {profile.artist_name}
                         </p>
