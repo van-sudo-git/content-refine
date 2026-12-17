@@ -9,6 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { schoolToGallerySlug } from "@/lib/schoolGallery";
 import { getProfileImageVariantUrl } from "@/lib/profileImageVariants";
 
+import {
+  DISPLAY_PORTRAIT_IMAGE_TYPES,
+  DisplayPortraitKind,
+  INTERIM_CAPTION,
+  INTERIM_ILLUSTRATION_LABEL,
+  resolveDisplayPortrait,
+} from "@/lib/displayPortrait";
+
 interface GalleryProfile {
   id: string;
   slug: string;
@@ -18,6 +26,7 @@ interface GalleryProfile {
   nomination_id: string | null;
   created_at: string;
   portrait_url: string | null;
+  portrait_kind: DisplayPortraitKind | null;
   artist_name: string | null;
   journalist_name: string | null;
 }
@@ -74,7 +83,7 @@ const Gallery = () => {
       // published profiles are allowed into this chapter gallery.
       const { data: profilesData } = await supabase
         .from("profiles")
-        .select("id, slug, name, role, department, nomination_id, created_at")
+        .select("id, slug, name, role, department, nomination_id, created_at, interim_portrait_mode")
         .eq("school_id", typedSchool.id)
         .eq("status", "published")
         .order("created_at", { ascending: true });
@@ -85,18 +94,18 @@ const Gallery = () => {
         return;
       }
 
-      const typedProfiles = profilesData as Omit<
+      const typedProfiles = profilesData as (Omit<
         GalleryProfile,
-        "portrait_url" | "artist_name" | "journalist_name"
-      >[];
+        "portrait_url" | "portrait_kind" | "artist_name" | "journalist_name"
+      > & { interim_portrait_mode: string })[];
       const profileIds = typedProfiles.map((p) => p.id);
 
       const [{ data: imagesData }, { data: contributorData }] = await Promise.all([
         supabase
           .from("profile_images")
-          .select("profile_id, image_url")
+          .select("profile_id, image_url, image_type, created_at")
           .in("profile_id", profileIds)
-          .eq("image_type", "portrait"),
+          .in("image_type", DISPLAY_PORTRAIT_IMAGE_TYPES),
         supabase
           .from("profile_contributors")
           .select("profile_id, contributor_name, contribution_type")
@@ -104,13 +113,10 @@ const Gallery = () => {
           .in("contribution_type", ["artist", "journalist"]),
       ]);
 
-      const portraitMap = new Map<string, string>();
-      if (imagesData) {
-        for (const img of imagesData) {
-          if (img.profile_id && !portraitMap.has(img.profile_id)) {
-            portraitMap.set(img.profile_id, img.image_url);
-          }
-        }
+      const imageMap = new Map<string, NonNullable<typeof imagesData>>();
+      for (const img of imagesData ?? []) {
+        if (!img.profile_id) continue;
+        imageMap.set(img.profile_id, [...(imageMap.get(img.profile_id) ?? []), img]);
       }
 
       const artistMap = new Map<string, string[]>();
@@ -129,19 +135,23 @@ const Gallery = () => {
       }
 
       setProfiles(
-        typedProfiles.map((p) => {
-          const portraitUrl = portraitMap.get(p.id) || null;
+        typedProfiles.map(({ interim_portrait_mode, ...p }) => {
+          // Original artwork first, then the chosen interim portrait, then the placeholder.
+          const display = resolveDisplayPortrait(imageMap.get(p.id), interim_portrait_mode);
+          const portraitUrl = display?.url ?? null;
+          const hasOriginal = display?.kind === "original";
           const artistNames = artistMap.get(p.id);
           const journalistNames = journalistMap.get(p.id);
 
           return {
             ...p,
             portrait_url: portraitUrl,
+            portrait_kind: display?.kind ?? null,
             journalist_name: journalistNames?.join(", ") || null,
             artist_name:
               artistNames && artistNames.length > 0
                 ? artistNames.join(", ")
-                : portraitUrl && p.created_at < CONTRIBUTOR_TRACKING_STARTED
+                : hasOriginal && p.created_at < CONTRIBUTOR_TRACKING_STARTED
                   ? "Evaan Ahlawat"
                   : null,
           };
@@ -279,7 +289,7 @@ const Gallery = () => {
                 <AnimatedSection key={profile.id} delay={i * 0.1}>
                   <div className="group relative block">
                     <Link to={`/gallery/${profile.slug}`} className="block">
-                      <div className="aspect-[3/4] bg-muted rounded-2xl overflow-hidden mb-4 shadow-lg group-hover:shadow-xl transition-shadow">
+                      <div className="relative aspect-[3/4] bg-muted rounded-2xl overflow-hidden mb-4 shadow-lg group-hover:shadow-xl transition-shadow">
                         {profile.portrait_url ? (
                           <img
                             src={getProfileImageVariantUrl(profile.portrait_url, "card")}
@@ -301,6 +311,11 @@ const Gallery = () => {
                             </p>
                           </div>
                         )}
+                        {profile.portrait_kind === "interim_illustration" && (
+                          <span className="absolute bottom-3 left-3 rounded-full bg-background/85 px-2.5 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            {INTERIM_ILLUSTRATION_LABEL}
+                          </span>
+                        )}
                       </div>
                       <h2 className="font-display text-xl text-foreground group-hover:text-secondary transition-colors">
                         {profile.name}
@@ -314,7 +329,12 @@ const Gallery = () => {
                           Journalist — {profile.journalist_name}
                         </p>
                       )}
-                      {profile.portrait_url && profile.artist_name && (
+                      {profile.portrait_kind && profile.portrait_kind !== "original" && (
+                        <p className="text-[11px] text-muted-foreground italic mt-1">
+                          {INTERIM_CAPTION}
+                        </p>
+                      )}
+                      {profile.portrait_kind === "original" && profile.artist_name && (
                         <p className="text-[11px] text-muted-foreground italic mt-1">
                           Artist — {profile.artist_name}
                         </p>

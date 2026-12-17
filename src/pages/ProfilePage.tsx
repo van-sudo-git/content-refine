@@ -34,13 +34,22 @@ interface ProfileData {
   reflection_video_url: string | null;
   reflection_recorded_date: string | null;
   created_at: string;
+  interim_portrait_mode: string;
 }
+
+import {
+  INTERIM_CAPTION,
+  INTERIM_ILLUSTRATION_LABEL,
+  isInterimPortrait,
+  resolveDisplayPortrait,
+} from "@/lib/displayPortrait";
 
 interface ProfileImage {
   id: string;
   image_url: string;
   image_type: string;
   sort_order: number;
+  created_at?: string;
 }
 
 interface ProfileContributor {
@@ -178,7 +187,7 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
         const { data: previewData, error: previewError } = await supabase
           .from("profiles")
           .select(
-            "id, slug, name, role, department, bio, nomination_id, school_id, reflection_quote, reflection_video_url, reflection_recorded_date, created_at"
+            "id, slug, name, role, department, bio, nomination_id, school_id, reflection_quote, reflection_video_url, reflection_recorded_date, created_at, interim_portrait_mode"
           )
           .eq("id", previewProfileId)
           .maybeSingle();
@@ -198,7 +207,7 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
         const { data: publishedData, error } = await supabase
           .from("profiles")
           .select(
-            "id, slug, name, role, department, bio, nomination_id, school_id, reflection_quote, reflection_video_url, reflection_recorded_date, created_at"
+            "id, slug, name, role, department, bio, nomination_id, school_id, reflection_quote, reflection_video_url, reflection_recorded_date, created_at, interim_portrait_mode"
           )
           .eq("slug", slug!)
           .eq("status", "published")
@@ -218,7 +227,7 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
 
       const imagePromise = supabase
         .from("profile_images")
-        .select("id, image_url, image_type, sort_order")
+        .select("id, image_url, image_type, sort_order, created_at")
         .eq("profile_id", typedProfile.id)
         .order("sort_order");
 
@@ -470,9 +479,15 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
     );
   }
 
-  const portrait = images.find(
-    (image) => image.image_type === "portrait"
+  // Original artwork first, then the chosen interim portrait, then the placeholder.
+  const displayPortrait = resolveDisplayPortrait(
+    images,
+    profile.interim_portrait_mode
   );
+  const portrait = displayPortrait
+    ? { image_url: displayPortrait.url }
+    : undefined;
+  const portraitIsInterim = isInterimPortrait(displayPortrait);
 
   const qr = images.find(
     (image) => image.image_type === "qr"
@@ -735,13 +750,27 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
               className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start scroll-mt-28"
             >
             <AnimatedSection>
-              <div className="aspect-[4/5] bg-muted rounded-2xl overflow-hidden sticky top-28 shadow-lg">
+              <div className="sticky top-28">
+              <div className="relative aspect-[4/5] bg-muted rounded-2xl overflow-hidden shadow-lg">
                 {portrait ? (
-                  <img
-                    src={portrait.image_url}
-                    alt={`${profile.name} portrait`}
-                    className="w-full h-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={portrait.image_url}
+                      alt={
+                        displayPortrait?.kind === "interim_illustration"
+                          ? `${profile.name}, interim digital illustration`
+                          : displayPortrait?.kind === "interim_photo"
+                            ? `${profile.name} photograph`
+                            : `${profile.name} portrait`
+                      }
+                      className="w-full h-full object-cover"
+                    />
+                    {displayPortrait?.kind === "interim_illustration" && (
+                      <span className="absolute bottom-4 left-4 rounded-full bg-background/85 px-3 py-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {INTERIM_ILLUSTRATION_LABEL}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-muted to-card">
                     <span className="font-display text-8xl opacity-20 mb-4">
@@ -758,6 +787,12 @@ const ProfilePage = ({ previewProfileId }: ProfilePageProps = {}) => {
                     </p>
                   </div>
                 )}
+              </div>
+              {portraitIsInterim && (
+                <p className="mt-3 text-center text-sm text-muted-foreground italic">
+                  {INTERIM_CAPTION}
+                </p>
+              )}
               </div>
             </AnimatedSection>
 

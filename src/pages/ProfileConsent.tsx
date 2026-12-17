@@ -3,6 +3,11 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import {
+  INTERIM_CAPTION,
+  INTERIM_ILLUSTRATION_LABEL,
+  resolveDisplayPortrait,
+} from "@/lib/displayPortrait";
 
 interface ReviewImage {
   image_url: string;
@@ -19,6 +24,7 @@ interface ReviewProfile {
   reflectionVideoUrl: string | null;
   reflectionRecordedDate: string | null;
   images: ReviewImage[];
+  interimPortraitMode?: string;
 }
 
 interface ReviewResponse {
@@ -91,9 +97,10 @@ const ProfileConsent = () => {
 
   const portrait = useMemo(
     () =>
-      profile?.images.find(
-        (image) => image.image_type === "portrait",
-      ) ?? null,
+      // Same rule as the public pages, so the person reviews what will be shown.
+      profile
+        ? resolveDisplayPortrait(profile.images, profile.interimPortraitMode)
+        : null,
     [profile],
   );
 
@@ -279,12 +286,20 @@ const ProfileConsent = () => {
 
         <section className="bg-card border border-border rounded-2xl overflow-hidden">
           {portrait && (
-            <div className="bg-muted flex justify-center">
+            <div className="bg-muted">
               <img
-                src={portrait.image_url}
+                src={portrait.url}
                 alt={`Portrait of ${profile.name}`}
                 className="max-h-[620px] w-full object-contain"
               />
+              {portrait.kind !== "original" && (
+                <p className="py-2 text-center text-xs text-muted-foreground italic">
+                  {portrait.kind === "interim_illustration"
+                    ? `${INTERIM_ILLUSTRATION_LABEL}. `
+                    : ""}
+                  {INTERIM_CAPTION}
+                </p>
+              )}
             </div>
           )}
 

@@ -11,6 +11,8 @@ import { toast } from "@/hooks/use-toast";
 import { generateAndUploadProfileQR } from "@/lib/profileQr";
 import ProfileCreditEditor from "@/components/ProfileCreditEditor";
 import { ProfileCredit, saveProfileCredits } from "@/lib/profileCredits";
+import InterimPortraitEditor from "@/components/InterimPortraitEditor";
+import { INTERIM_IMAGE_TYPES } from "@/lib/displayPortrait";
 
 interface ProfileImage {
   id: string;
@@ -664,6 +666,8 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
   // Editor view
   if (isNew || editing) {
     const hasQR = images.some((img) => img.image_type === "qr");
+    // Interim portraits are managed in their own section above the image grid.
+    const galleryImages = images.filter((img) => !INTERIM_IMAGE_TYPES.includes(img.image_type));
 
     return (
       <div className="space-y-6">
@@ -934,6 +938,23 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
           </div>
         )}
 
+        {/* Interim portrait: managed separately so original artwork is never touched */}
+        {editing ? (
+          <InterimPortraitEditor
+            key={editing.id}
+            profileId={editing.id}
+            personName={form.name || editing.name}
+            hasOriginalPortrait={images.some((img) => img.image_type === "portrait")}
+          />
+        ) : (
+          <div className="bg-card rounded-xl border border-border p-6">
+            <h4 className="font-display text-lg text-foreground">Interim portrait</h4>
+            <p className="text-sm text-muted-foreground mt-1">
+              Save the profile first. You can then add a photograph or generate an illustration to show until the student artwork is ready.
+            </p>
+          </div>
+        )}
+
         {/* Image Management */}
         <div className="bg-card rounded-xl border border-border p-6 space-y-5">
           <h4 className="font-display text-lg text-foreground">Images</h4>
@@ -983,9 +1004,9 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
           )}
 
           {/* Image grid */}
-          {images.length > 0 && (
+          {galleryImages.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {images.map((img) => (
+              {galleryImages.map((img) => (
                 <div key={img.id} className="relative group">
                   <div className="aspect-square rounded-lg overflow-hidden border border-border bg-muted">
                     <img src={img.image_url} alt="" className="w-full h-full object-cover" />
@@ -1002,7 +1023,7 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
             </div>
           )}
 
-          {images.length === 0 && (
+          {galleryImages.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <ImageIcon size={32} className="mx-auto mb-2 opacity-30" />
               <p className="text-sm">No images yet. Upload a portrait to get started.</p>

@@ -230,6 +230,60 @@ export type Database = {
           },
         ]
       }
+      interim_portrait_generations: {
+        Row: {
+          consent_confirmed_at: string
+          consent_confirmed_by: string
+          consent_confirmed_email: string
+          created_at: string
+          id: string
+          kind: string
+          preview_path: string | null
+          profile_id: string
+          public_image_url: string | null
+          reference_path: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_confirmed_at?: string
+          consent_confirmed_by: string
+          consent_confirmed_email: string
+          created_at?: string
+          id?: string
+          kind: string
+          preview_path?: string | null
+          profile_id: string
+          public_image_url?: string | null
+          reference_path: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          consent_confirmed_at?: string
+          consent_confirmed_by?: string
+          consent_confirmed_email?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          preview_path?: string | null
+          profile_id?: string
+          public_image_url?: string | null
+          reference_path?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interim_portrait_generations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nominations: {
         Row: {
           admin_notes: string | null
@@ -519,6 +573,7 @@ export type Database = {
           created_at: string
           department: string | null
           id: string
+          interim_portrait_mode: string
           name: string
           nomination_id: string | null
           reflection_quote: string | null
@@ -540,6 +595,7 @@ export type Database = {
           created_at?: string
           department?: string | null
           id?: string
+          interim_portrait_mode?: string
           name: string
           nomination_id?: string | null
           reflection_quote?: string | null
@@ -560,6 +616,7 @@ export type Database = {
           created_at?: string
           department?: string | null
           id?: string
+          interim_portrait_mode?: string
           name?: string
           nomination_id?: string | null
           reflection_quote?: string | null

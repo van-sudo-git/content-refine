@@ -4,6 +4,7 @@ import type { EmblaCarouselType, EmblaEventType } from "embla-carousel";
 import { Link } from "react-router-dom";
 import AppreciateButton from "@/components/AppreciateButton";
 import { getProfileImageVariantUrl } from "@/lib/profileImageVariants";
+import { DisplayPortraitKind, INTERIM_ILLUSTRATION_LABEL } from "@/lib/displayPortrait";
 
 export interface CoverflowProfile {
   id: string;
@@ -12,6 +13,7 @@ export interface CoverflowProfile {
   role: string;
   department: string | null;
   portrait_url: string | null;
+  portrait_kind?: DisplayPortraitKind | null;
   school_name?: string | null;
   href?: string;
 }
@@ -113,11 +115,17 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
               {/* Portrait, name, role and school now reserve stable heights. */}
               <div className="coverflow-card relative block transition-[transform,opacity] duration-200 ease-out will-change-transform origin-center">
                 <Link to={p.href ?? `/gallery/${p.slug}`} className="block">
-                  <div className="aspect-[3/4] bg-card rounded-2xl overflow-hidden border border-border shadow-lg">
+                  <div className="relative aspect-[3/4] bg-card rounded-2xl overflow-hidden border border-border shadow-lg">
                     {p.portrait_url ? (
                       <img
                         src={getProfileImageVariantUrl(p.portrait_url, "card")}
-                        alt={`${p.name}, hand-drawn portrait`}
+                        alt={
+                          p.portrait_kind === "interim_illustration"
+                            ? `${p.name}, interim digital illustration`
+                            : p.portrait_kind === "interim_photo"
+                              ? `${p.name}, photograph`
+                              : `${p.name}, hand-drawn portrait`
+                        }
                         loading={index < 2 ? "eager" : "lazy"}
                         decoding="async"
                         draggable={false}
@@ -127,6 +135,11 @@ export const CoverflowCarousel = ({ profiles }: { profiles: CoverflowProfile[] }
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-card">
                         <span className="font-display text-6xl opacity-30">{p.name[0]}</span>
                       </div>
+                    )}
+                    {p.portrait_kind === "interim_illustration" && (
+                      <span className="absolute bottom-2 left-2 rounded-full bg-background/85 px-2 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
+                        {INTERIM_ILLUSTRATION_LABEL}
+                      </span>
                     )}
                   </div>
                   <h3 className="font-display text-base text-foreground mt-3 text-center truncate min-h-[24px]">{p.name}</h3>

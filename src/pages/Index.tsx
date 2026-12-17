@@ -9,6 +9,7 @@ import CoverflowCarousel from "@/components/CoverflowCarousel";
 import HomeReflection from "@/components/HomeReflection";
 import { supabase } from "@/integrations/supabase/client";
 import evaanPortrait from "@/assets/evaan-portrait.jpeg";
+import { DISPLAY_PORTRAIT_IMAGE_TYPES, DisplayPortraitKind, resolveDisplayPortrait } from "@/lib/displayPortrait";
 
 const EVAAN_PROFILE = {
   id: "evaan-creator",
@@ -28,6 +29,7 @@ interface FeaturedProfile {
   role: string;
   department: string | null;
   portrait_url: string | null;
+  portrait_kind?: DisplayPortraitKind | null;
   school_name: string | null;
 }
 
@@ -36,25 +38,30 @@ const loadFeaturedProfiles = async (): Promise<FeaturedProfile[]> => {
   // The generated Supabase types confirm both foreign-key relations.
   const { data, error } = await supabase
     .from("profiles")
-    .select(`id, slug, name, role, department,
+    .select(`id, slug, name, role, department, interim_portrait_mode,
       school:schools!profiles_school_id_fkey(name),
       portraits:profile_images!profile_images_profile_id_fkey(image_url, image_type, sort_order, created_at, id)`)
     .eq("status", "published")
-    .eq("portraits.image_type", "portrait")
+    .in("portraits.image_type", DISPLAY_PORTRAIT_IMAGE_TYPES)
     .order("created_at", { ascending: true });
 
   if (error) throw error;
   return (data ?? []).map((p) => {
     // Explicit ordering makes the selected portrait consistent across loads.
-    const portrait = [...(p.portraits ?? [])]
-      .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))[0];
+    // Original artwork first, then the chosen interim portrait, then the placeholder.
+    const portrait = resolveDisplayPortrait(
+      [...(p.portraits ?? [])]
+        .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
+      p.interim_portrait_mode
+    );
     return {
       id: p.id,
       slug: p.slug,
       name: p.name,
       role: p.role,
       department: p.department,
-      portrait_url: portrait?.image_url ?? null,
+      portrait_url: portrait?.url ?? null,
+      portrait_kind: portrait?.kind ?? null,
       school_name: p.school?.name ?? null,
     };
   });

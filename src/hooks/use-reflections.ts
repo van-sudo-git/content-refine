@@ -1,3 +1,4 @@
+import { resolveDisplayPortrait } from "@/lib/displayPortrait";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { parseReflectionVideo } from "@/lib/reflections";
@@ -21,7 +22,7 @@ export async function fetchReflections(signal?: AbortSignal): Promise<StaffRefle
   // Page through the public records instead of relying on Supabase's row cap.
   for (let offset = 0; ; offset += pageSize) {
     let request = supabase.from("profiles")
-      .select("id, slug, name, role, reflection_quote, reflection_video_url, reflection_recorded_date, schools(name), profile_images(image_url, image_type, sort_order)")
+      .select("id, slug, name, role, reflection_quote, reflection_video_url, reflection_recorded_date, interim_portrait_mode, schools(name), profile_images(image_url, image_type, sort_order, created_at)")
       .eq("status", "published")
       .eq("consent_status", "approved")
       .or("reflection_quote.not.is.null,reflection_video_url.not.is.null")
@@ -43,9 +44,7 @@ export async function fetchReflections(signal?: AbortSignal): Promise<StaffRefle
 
       if (!quote && !videoUrl) continue;
 
-      const portraits = (profile.profile_images ?? [])
-        .filter(image => image.image_type === "portrait")
-        .sort((a, b) => a.sort_order - b.sort_order);
+      const portrait = resolveDisplayPortrait(profile.profile_images, profile.interim_portrait_mode);
 
       reflections.push({
         id: profile.id,
@@ -56,7 +55,7 @@ export async function fetchReflections(signal?: AbortSignal): Promise<StaffRefle
         quote,
         videoUrl,
         recordedDate: profile.reflection_recorded_date,
-        portraitUrl: portraits[0]?.image_url ?? null,
+        portraitUrl: portrait?.url ?? null,
       });
     }
 

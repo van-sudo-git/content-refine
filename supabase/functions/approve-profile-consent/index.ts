@@ -118,7 +118,8 @@ Deno.serve(async (req) => {
       reflection_recorded_date,
       status,
       consent_status,
-      consent_approved_at
+      consent_approved_at,
+      interim_portrait_mode
     `)
     .eq('id', consentRequest.profile_id)
     .maybeSingle()
@@ -135,7 +136,7 @@ Deno.serve(async (req) => {
       sort_order
     `)
     .eq('profile_id', profile.id)
-    .in('image_type', ['portrait', 'additional'])
+    .in('image_type', ['portrait', 'additional', 'interim_photo', 'interim_illustration'])
     .order('sort_order', { ascending: true })
 
   if (imagesError) {
@@ -212,6 +213,7 @@ Deno.serve(async (req) => {
         reflectionVideoUrl: profile.reflection_video_url,
         reflectionRecordedDate: profile.reflection_recorded_date,
         images: images ?? [],
+        interimPortraitMode: profile.interim_portrait_mode,
       },
     })
   }
