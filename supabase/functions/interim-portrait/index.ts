@@ -6,6 +6,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3'
 import { editImage, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.3.7'
 import type {} from '../_shared/ai-gateway/models.d.ts'
+import { getIllustrationPrompt } from './illustrationStyles.ts'
 
 const PRIVATE_BUCKET = 'interim-portrait-private'
 const PUBLIC_BUCKET = 'profile-images'
@@ -16,16 +17,6 @@ const EXT_BY_TYPE: Record<string, string> = {
   'image/webp': 'webp',
 }
 
-// The style is fixed here so every interim illustration looks the same and
-// the browser cannot change it.
-const ILLUSTRATION_PROMPT = [
-  'Repaint the person in the reference photograph as a hand-painted watercolor portrait illustration with only lightly suggested facial features. The result must read clearly as a painting on paper, never as a photograph or a filtered photo.',
-  'Style: traditional watercolor on cold-pressed paper with visible paper grain, confident loose brushstrokes, layered translucent washes, soft bleeding edges, pigment pooling and a few dry-brush marks. Simplify hair, clothing and accessories into a small number of painted shapes with tonal variation instead of photographic detail; no photographic texture, lens blur, noise or realistic fabric detail.',
-  'Palette: calm, slightly muted colors taken from the reference, on a plain warm ivory paper background with no scenery, text, border or signature. Let the washes fade softly into the paper at the shoulders and lower edge.',
-  'The face is a smooth painted wash in the person\'s skin tone with gentle shading. Suggest the eyes, nose and lips only loosely, with a few soft, minimal brush marks in a slightly deeper tone of the skin color, placed where they are in the reference and following its expression: understated and impressionistic, never detailed, outlined or realistic. No eyelashes, irises, teeth, wrinkles or fine detail.',
-  'Keep the person recognizable through everything else: the same hairstyle and hair color, skin tone, glasses if they wear them (painted as simple outlines), clothing colors and shapes, pose and general silhouette.',
-  'Head-and-shoulders composition, centered, in a vertical 4:5 frame, with ivory space around the figure.',
-].join(' ')
 
 const json = (data: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -52,6 +43,7 @@ const Body = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('generate'),
+    style: z.enum(['watercolor', 'charcoal']).default('watercolor'),
     profileId: z.string().uuid(),
     referencePath: storagePath,
     consentConfirmed: consent,
@@ -215,7 +207,7 @@ Deno.serve(async (req) => {
         const result = await editImage({
           model: 'openai/gpt-image-2.5-sunburst',
           image: new File([reference], 'reference.' + (body.referencePath.split('.').pop() ?? 'jpg'), { type: reference.type || 'image/jpeg' }),
-          prompt: ILLUSTRATION_PROMPT,
+          prompt: getIllustrationPrompt(body.style),
           size: '1024x1280',
           quality: 'xhigh',
           output_format: 'webp',

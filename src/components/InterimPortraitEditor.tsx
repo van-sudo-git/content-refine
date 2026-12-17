@@ -104,6 +104,7 @@ const InterimPortraitEditor = ({
   });
 
   const [choice, setChoice] = useState<InterimPortraitMode>("placeholder");
+  const [style, setStyle] = useState<"watercolor" | "charcoal">("watercolor");
   const [file, setFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [pickedImageId, setPickedImageId] = useState<string | null>(null);
@@ -182,6 +183,7 @@ const InterimPortraitEditor = ({
       if (!referencePath) throw new Error("Choose a reference photograph first.");
       return callInterim<NonNullable<InterimStatus["preview"]>>({
         action: "generate",
+        style,
         profileId,
         referencePath,
         consentConfirmed: true,
@@ -391,7 +393,7 @@ const InterimPortraitEditor = ({
               {
                 value: "illustration",
                 label: "Generate an illustration",
-                hint: "A watercolor illustration with softly suggested features, made from a reference photograph.",
+                hint: "Watercolor or charcoal sketch with softly suggested features, made from a reference photograph.",
               },
             ].map((option) => (
               <div key={option.value} className="flex items-start gap-3">
@@ -444,6 +446,27 @@ const InterimPortraitEditor = ({
 
           {choice === "illustration" && (
             <div className="space-y-4 border-t border-border pt-5">
+              <div className="space-y-2">
+                <p id={`interim-style-label-${profileId}`} className="text-sm font-medium">Illustration style</p>
+                <RadioGroup
+                  aria-labelledby={`interim-style-label-${profileId}`}
+                  value={style}
+                  disabled={busy}
+                  onValueChange={(value: "watercolor" | "charcoal") => {
+                    setStyle(value);
+                    setConsent(false);
+                  }}
+                  className="flex flex-wrap gap-5"
+                >
+                  {[{ value: "watercolor", label: "Watercolor" }, { value: "charcoal", label: "Charcoal sketch" }].map((option) => (
+                    <div key={option.value} className="flex items-center gap-2">
+                      <RadioGroupItem value={option.value} id={`interim-style-${profileId}-${option.value}`} />
+                      <Label htmlFor={`interim-style-${profileId}-${option.value}`}>{option.label}</Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+                <p className="text-xs text-muted-foreground">Changing style applies to your next generation, not the preview or portrait already saved.</p>
+              </div>
               <div className="flex flex-wrap items-end gap-4">
                 {sourcePreview && frame(sourcePreview, "Selected reference photograph")}
                 {preview?.previewUrl &&
