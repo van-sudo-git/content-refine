@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
           image: new File([reference], 'reference.' + (body.referencePath.split('.').pop() ?? 'jpg'), { type: reference.type || 'image/jpeg' }),
           prompt: ILLUSTRATION_PROMPT,
           size: '1024x1280',
-          quality: 'high',
+          quality: 'xhigh',
           output_format: 'webp',
           n: 1,
         })
