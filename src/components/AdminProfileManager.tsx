@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, X, Save, Eye, Trash2, Plus, ArrowLeft, Image as ImageIcon, QrCode, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { generateAndUploadProfileQR } from "@/lib/profileQr";
+import ProfileCreditEditor from "@/components/ProfileCreditEditor";
+import { ProfileCredit, saveProfileCredits } from "@/lib/profileCredits";
 
 interface ProfileImage {
   id: string;
@@ -107,6 +109,12 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
   const [images, setImages] = useState<ProfileImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [credits, setCredits] = useState<ProfileCredit[] | null>(null);
+  const [originalCredits, setOriginalCredits] = useState<ProfileCredit[]>([]);
+  const loadCredits = useCallback((loaded: ProfileCredit[]) => {
+    setOriginalCredits(loaded);
+    setCredits(loaded);
+  }, []);
   const [consentEmail, setConsentEmail] = useState("");
   const [personalMessage, setPersonalMessage] = useState("");
   const [requestingConsent, setRequestingConsent] = useState(false);
@@ -189,6 +197,8 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
   };
 
   const startNew = () => {
+    setCredits(null);
+    setOriginalCredits([]);
     setIsNew(true);
     setEditing(null);
     setImages([]);
@@ -208,6 +218,8 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
   };
 
   const startEdit = async (profile: Profile) => {
+    setCredits(null);
+    setOriginalCredits([]);
     setIsNew(false);
     setEditing(profile);
     setConsentEmail("");
@@ -315,6 +327,10 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
   };
 
   const saveProfile = async () => {
+    if (!credits) {
+      toast({ title: "Profile credits not ready", description: "Wait for credits to load, or reopen the profile if loading failed.", variant: "destructive" });
+      return;
+    }
     if (!form.name.trim() || !form.slug.trim() || !form.role.trim()) {
       toast({ title: "Missing fields", description: "Name, slug, and role are required.", variant: "destructive" });
       return;
@@ -343,6 +359,10 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
         if (error) throw error;
 
         const newProfile = profile as Profile;
+        // Keep a created draft open on a later failure; retry updates it instead of duplicating it.
+        setEditing(newProfile);
+        setIsNew(false);
+        await saveProfileCredits(newProfile.id, [], credits);
 
         // Save temp images
         if (images.length > 0) {
@@ -390,6 +410,7 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
         if (error) throw error;
 
         // Update redirect destination if slug changed
+        await saveProfileCredits(editing.id, originalCredits, credits);
         if (editing.slug !== form.slug.trim()) {
           const destinationUrl = `https://nowweseeyou.org/gallery/${form.slug.trim()}`;
 
@@ -696,6 +717,15 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
               />
             </div>
           </div>
+
+          <ProfileCreditEditor
+            key={editing?.id || "new"}
+            schoolId={schoolId}
+            profileId={editing?.id}
+            value={credits}
+            onLoad={loadCredits}
+            onChange={setCredits}
+          />
 
           <div className="space-y-2">
             <Label>Featured Quote (optional)</Label>
