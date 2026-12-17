@@ -46,6 +46,11 @@ const Body = z.discriminatedUnion('action', [
     contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
   }),
   z.object({
+    action: z.literal('use-existing-image'),
+    profileId: z.string().uuid(),
+    imageId: z.string().uuid(),
+  }),
+  z.object({
     action: z.literal('generate'),
     profileId: z.string().uuid(),
     referencePath: storagePath,
@@ -180,6 +185,24 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.storage.from(PRIVATE_BUCKET).createSignedUploadUrl(path)
       if (error || !data) throw error ?? new Error('No upload link')
       return json({ path, token: data.token })
+    }
+
+    // Copies an image already uploaded to this profile into the private
+    // bucket, so it can be used as the reference like a fresh upload.
+    if (body.action === 'use-existing-image') {
+      const { data: image, error: imageError } = await admin.from('profile_images')
+        .select('id, image_url, image_type').eq('id', body.imageId).eq('profile_id', profileId).maybeSingle()
+      if (imageError) throw imageError
+      const sourcePath = image && image.image_type === 'additional' ? publicPathFromUrl(image.image_url) : null
+      if (!sourcePath) return json({ error: 'That image is not available for this profile.' }, 400)
+      const { data: source, error: sourceError } = await admin.storage.from(PUBLIC_BUCKET).download(sourcePath)
+      if (sourceError || !source) return json({ error: 'That image could not be read. Upload the photograph instead.' }, 400)
+      const extension = EXT_BY_TYPE[source.type]
+      if (!extension) return json({ error: 'That image is not a JPG, PNG or WebP. Upload a converted copy instead.' }, 400)
+      const path = `${profileId}/${crypto.randomUUID()}/reference.${extension}`
+      const { error: copyError } = await admin.storage.from(PRIVATE_BUCKET).upload(path, source, { contentType: source.type })
+      if (copyError) return json({ error: 'That image is too large to use. Upload a smaller copy instead.' }, 400)
+      return json({ path })
     }
 
     if (body.action === 'generate') {

@@ -945,6 +945,9 @@ const AdminProfileManager = ({ schoolId }: AdminProfileManagerProps) => {
             profileId={editing.id}
             personName={form.name || editing.name}
             hasOriginalPortrait={images.some((img) => img.image_type === "portrait")}
+            existingImages={images
+              .filter((img) => img.image_type === "additional")
+              .map((img) => ({ id: img.id, url: img.image_url }))}
           />
         ) : (
           <div className="bg-card rounded-xl border border-border p-6">

@@ -27,6 +27,8 @@ interface InterimPortraitEditorProps {
   profileId: string;
   personName: string;
   hasOriginalPortrait: boolean;
+  /** Images already uploaded to this profile that can be picked instead of uploading again. */
+  existingImages?: { id: string; url: string }[];
 }
 
 // Calls the backend function, which checks own-school admin access and consent.
@@ -85,7 +87,12 @@ const uploadPrivately = async (profileId: string, file: File) => {
   return path;
 };
 
-const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: InterimPortraitEditorProps) => {
+const InterimPortraitEditor = ({
+  profileId,
+  personName,
+  hasOriginalPortrait,
+  existingImages = [],
+}: InterimPortraitEditorProps) => {
   const queryClient = useQueryClient();
   const queryKey = ["admin", "interim-portrait", profileId];
   const firstName = personName.trim().split(/\s+/)[0] || "The featured person";
@@ -99,6 +106,7 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
   const [choice, setChoice] = useState<InterimPortraitMode>("placeholder");
   const [file, setFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [pickedImageId, setPickedImageId] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [preview, setPreview] = useState<InterimStatus["preview"]>(null);
   const loadedFor = useRef<string | null>(null);
@@ -121,8 +129,25 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  const pickedImage = file ? null : existingImages.find((image) => image.id === pickedImageId) ?? null;
+  const hasNewSource = Boolean(file || pickedImage);
+  const sourcePreview = localPreview ?? pickedImage?.url ?? null;
+
+  // A new upload, or a private copy of the picked profile image.
+  const prepareReference = async () => {
+    if (file) return uploadPrivately(profileId, file);
+    if (!pickedImage) return null;
+    const { path } = await callInterim<{ path: string }>({
+      action: "use-existing-image",
+      profileId,
+      imageId: pickedImage.id,
+    });
+    return path;
+  };
+
   const resetInputs = () => {
     setFile(null);
+    setPickedImageId(null);
     setConsent(false);
   };
 
@@ -137,6 +162,13 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
       return;
     }
     setFile(picked);
+    setPickedImageId(null);
+    setConsent(false);
+  };
+
+  const pickExisting = (imageId: string) => {
+    setFile(null);
+    setPickedImageId(imageId);
     setConsent(false);
   };
 
@@ -146,7 +178,7 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
 
   const generate = useMutation({
     mutationFn: async () => {
-      const referencePath = file ? await uploadPrivately(profileId, file) : preview?.referencePath;
+      const referencePath = (await prepareReference()) ?? preview?.referencePath;
       if (!referencePath) throw new Error("Choose a reference photograph first.");
       return callInterim<NonNullable<InterimStatus["preview"]>>({
         action: "generate",
@@ -158,6 +190,7 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
     onSuccess: (result) => {
       setPreview(result);
       setFile(null);
+      setPickedImageId(null);
       toast({ title: "Illustration ready", description: "Review the preview, then save it or regenerate." });
     },
     onError: onFailure("Could not generate the illustration"),
@@ -187,8 +220,8 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
 
   const savePhoto = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("Choose a photograph first.");
-      const referencePath = await uploadPrivately(profileId, file);
+      const referencePath = await prepareReference();
+      if (!referencePath) throw new Error("Choose a photograph first.");
       return callInterim({
         action: "save-photo",
         profileId,
@@ -241,6 +274,29 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
         <Upload size={14} /> {label}
       </span>
     </label>
+  );
+
+  const existingPicker = existingImages.length > 0 && (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">Or choose one of this profile’s uploaded images:</p>
+      <div className="flex flex-wrap gap-2">
+        {existingImages.map((image, index) => (
+          <button
+            key={image.id}
+            type="button"
+            disabled={busy}
+            aria-label={`Use uploaded image ${index + 1}`}
+            aria-pressed={pickedImage?.id === image.id}
+            onClick={() => pickExisting(image.id)}
+            className={`h-16 w-16 overflow-hidden rounded-md border-2 transition-colors disabled:opacity-60 ${
+              pickedImage?.id === image.id ? "border-secondary" : "border-border hover:border-muted-foreground"
+            }`}
+          >
+            <img src={image.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 
   const consentBox = (id: string, text: string) => (
@@ -357,12 +413,17 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
           {choice === "photo" && (
             <div className="space-y-4 border-t border-border pt-5">
               <div className="flex flex-wrap items-end gap-4">
-                {localPreview && frame(localPreview, "Selected photograph preview")}
+                {sourcePreview && frame(sourcePreview, "Selected photograph preview")}
                 {filePicker(
-                  file ? "Choose a different photograph" : status.interimImage ? "Replace with a photograph" : "Choose photograph"
+                  hasNewSource
+                    ? "Upload a different photograph"
+                    : status.interimImage
+                      ? "Replace with a photograph"
+                      : "Upload photograph"
                 )}
               </div>
-              {file && (
+              {existingPicker}
+              {hasNewSource && (
                 <>
                   {consentBox(
                     "interim-photo-consent",
@@ -384,17 +445,18 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
           {choice === "illustration" && (
             <div className="space-y-4 border-t border-border pt-5">
               <div className="flex flex-wrap items-end gap-4">
-                {localPreview && frame(localPreview, "Selected reference photograph")}
+                {sourcePreview && frame(sourcePreview, "Selected reference photograph")}
                 {preview?.previewUrl &&
                   frame(preview.previewUrl, `Illustration preview of ${personName}`, INTERIM_ILLUSTRATION_LABEL)}
-                {filePicker(file || preview ? "Choose a different reference photograph" : "Choose reference photograph")}
+                {filePicker(hasNewSource || preview ? "Upload a different reference photograph" : "Upload reference photograph")}
               </div>
+              {existingPicker}
               <p className="text-xs text-muted-foreground">
-                The reference photograph is kept private and is never shown on the website. Nothing is published until
+                An uploaded reference photograph is kept private and is never shown on the website. Nothing is published until
                 you save the preview. Each generation uses AI credits and can take up to a minute.
               </p>
 
-              {(file || preview) && (
+              {(hasNewSource || preview) && (
                 <>
                   {consentBox(
                     "interim-illustration-consent",
@@ -403,16 +465,16 @@ const InterimPortraitEditor = ({ profileId, personName, hasOriginalPortrait }: I
                   <div className="flex flex-wrap gap-3">
                     <Button
                       type="button"
-                      variant={preview && !file ? "outline" : "default"}
+                      variant={preview && !hasNewSource ? "outline" : "default"}
                       onClick={() => generate.mutate()}
                       disabled={busy || !consent}
-                      className={preview && !file ? "" : "bg-secondary text-secondary-foreground hover:bg-secondary/90"}
+                      className={preview && !hasNewSource ? "" : "bg-secondary text-secondary-foreground hover:bg-secondary/90"}
                     >
                       {generate.isPending ? (
                         <>
                           <Loader2 size={14} className="animate-spin" /> Generating…
                         </>
-                      ) : preview && !file ? (
+                      ) : preview && !hasNewSource ? (
                         <>
                           <RefreshCw size={14} /> Regenerate
                         </>
